@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>CUTZOO: Pomul ASCII 3D</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #020604;
+        --panel: #050d08;
+        --panel-edge: #1e3d29;
+        --ink: #c9e7d2;
+        --dim: #6f9a7d;
+        --green: #3ddc68;
+        --orange: #ff8c1a;
+        --gold: #ffd34d;
+        --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        background:
+          radial-gradient(120% 90% at 50% 0%, #07130b 0%, var(--bg) 55%) fixed,
+          var(--bg);
+        color: var(--ink);
+        font-family: var(--mono);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 14px 28px;
+      }
+      main { width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 14px; }
+
+      header h1 {
+        margin: 0;
+        font-size: clamp(1.35rem, 4.5vw, 2rem);
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        color: #eafff0;
+      }
+      header h1 .cz { color: var(--orange); }
+      header p {
+        margin: 6px 0 0;
+        color: var(--dim);
+        font-size: clamp(0.82rem, 2.8vw, 0.95rem);
+        line-height: 1.5;
+      }
+
+      .terminal {
+        background: var(--panel);
+        border: 1px solid var(--panel-edge);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(20, 90, 45, 0.08);
+      }
+      .term-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        background: #08130c;
+        border-bottom: 1px solid var(--panel-edge);
+        font-size: 0.78rem;
+        color: var(--dim);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+      .dot.r { background: #b3443c; }
+      .dot.y { background: #b98a2f; }
+      .dot.g { background: #3f9e4d; }
+      .term-bar .path { overflow: hidden; text-overflow: ellipsis; }
+      .term-bar .path b { color: #9fd8ae; font-weight: 600; }
+
+      .stage { position: relative; }
+      .glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(42% 55% at 50% 46%, rgba(46, 160, 80, 0.16), rgba(46, 160, 80, 0) 70%);
+      }
+      canvas { display: block; width: 100%; cursor: pointer; }
+      .hint {
+        position: absolute;
+        right: 10px;
+        top: 8px;
+        font-size: 0.7rem;
+        color: rgba(160, 210, 175, 0.5);
+        pointer-events: none;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+      }
+      .controls button {
+        font-family: var(--mono);
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #06130a;
+        background: var(--green);
+        border: none;
+        border-radius: 8px;
+        padding: 8px 18px;
+        cursor: pointer;
+      }
+      .controls button.secondary {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--panel-edge);
+      }
+      .controls button:active { transform: translateY(1px); }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.88rem;
+        color: var(--ink);
+        min-height: 2.25rem;
+      }
+      .controls input[type="range"] {
+        width: min(180px, 42vw);
+        accent-color: var(--orange);
+        cursor: pointer;
+      }
+      .controls .val { color: var(--gold); min-width: 3.2em; }
+
+      footer {
+        margin-top: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.85rem;
+        line-height: 1.55;
+      }
+      footer .prompt { color: var(--dim); }
+      footer .prompt .cmd { color: #9fd8ae; }
+      footer .motto {
+        color: var(--orange);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        font-size: 0.92rem;
+      }
+      footer .greet { color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><span class="cz">CUTZOO:</span> Pomul ASCII 3D</h1>
+        <p>Un brad de Crăciun care se rotește în terminal, desenat doar din caractere — exact ca în videoul de referință, dar în browser și cu twist CUTZOO. Ghirlandă spiralată, globuri care pâlpâie, stea în vârf și ninsoare de caractere.</p>
+      </header>
+
+      <section class="terminal" aria-label="Terminal cu pomul ASCII 3D">
+        <div class="term-bar" aria-hidden="true">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="path"><b>cutzoo@fold</b>: ~/pomul-ascii-3d</span>
+        </div>
+        <div class="stage" id="stage">
+          <div class="glow" aria-hidden="true"></div>
+          <canvas id="screen" role="img" aria-label="Brad de Crăciun din caractere ASCII care se rotește, cu globuri colorate, stea aurie și un lup mic portocaliu lângă trunchi"></canvas>
+          <span class="hint">atinge bradul pentru pauză</span>
+        </div>
+      </section>
+
+      <div class="controls">
+        <button id="btnPause" type="button">Pauză</button>
+        <label for="speed">Viteză de rotație
+          <input id="speed" type="range" min="0" max="200" value="55" />
+          <span class="val" id="speedVal">1,0×</span>
+        </label>
+        <button id="btnSnow" type="button" class="secondary" aria-pressed="true">Zăpadă: pornită</button>
+      </div>
+
+      <footer>
+        <p class="prompt" style="margin:0">$ <span class="cmd">python3 pom_cutzoo.py</span> — varianta Python + NumPy rămâne proiectul final pentru GitHub; aici e aceeași idee, direct în browser.</p>
+        <p class="greet" style="margin:0">Crăciun fericit, gașca CUTZOO! 🐺</p>
+        <p class="motto" style="margin:0">Hunt the story. Fear the silence.</p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var canvas = document.getElementById("screen");
+        var ctx = canvas.getContext("2d");
+        var stage = document.getElementById("stage");
+        var btnPause = document.getElementById("btnPause");
+        var btnSnow = document.getElementById("btnSnow");
+        var speedInput = document.getElementById("speed");
+        var speedVal = document.getElementById("speedVal");
+
+        var DPR = Math.min(window.devicePixelRatio || 1, 2);
+        var COLS = 0, ROWS = 0, cellW = 8, cellH = 16, fontPx = 16, aspect = 2;
+        var chars = null, colors = null, zbuf = null;
+        var flakes = [];
+        var ornaments = [];
+
+        var angle = 0.6;
+        var running = true;
+        var snowOn = true;
+        var speedFactor = 1.0;
+        var time = 0;
+        var lastTs = 0;
+
+        var LIGHT_COLORS = ["#ff5252", "#ffd34d", "#4da3ff", "#ff7ad9", "#7dff6a", "#ff9f2e"];
+        var RAMP = " .·:;+*x%#@";
+
+        function hash(n) {
+          var s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+          return s - Math.floor(s);
+        }
+
+        function resize() {
+          var w = stage.clientWidth;
+          ROWS = w < 520 ? 42 : 48;
+          var h = Math.round(Math.min(Math.max(w * 0.78, 320), 620));
+          canvas.width = Math.round(w * DPR);
+          canvas.height = Math.round(h * DPR);
+          canvas.style.height = h + "px";
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          fontPx = h / ROWS;
+          ctx.font = "700 " + fontPx + "px ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace";
+          cellW = ctx.measureText("##########").width / 10;
+          cellH = fontPx;
+          COLS = Math.max(40, Math.floor(w / cellW));
+          aspect = cellH / cellW;
+          chars = new Array(COLS * ROWS);
+          colors = new Array(COLS * ROWS);
+          zbuf = new Float32Array(COLS * ROWS);
+          buildSnow();
+          buildOrnaments();
+        }
+
+        function buildSnow() {
+          flakes = [];
+          var n = Math.round(COLS * 1.1);
+          for (var i = 0; i < n; i++) {
+            flakes.push({
+              x: hash(i * 3 + 1) * COLS,
+              y: hash(i * 7 + 2) * ROWS,
+              sp: 2.2 + hash(i * 13 + 5) * 4.5,
+              ph: hash(i * 17 + 9) * Math.PI * 2,
+              ch: hash(i * 19 + 3) > 0.72 ? "*" : (hash(i * 23 + 4) > 0.5 ? "·" : ".")
+            });
+          }
+        }
+
+        function buildOrnaments() {
+          ornaments = [];
+          for (var i = 0; i < 52; i++) {
+            ornaments.push({
+              t: 0.06 + hash(i * 29 + 11) * 0.88,
+              th: hash(i * 31 + 7) * Math.PI * 2,
+              ci: Math.floor(hash(i * 37 + 13) * LIGHT_COLORS.length),
+              ph: hash(i * 41 + 17) * Math.PI * 2
+            });
+          }
+        }
+
+        // geometry derived from grid size
+        function geom() {
+          var gy = ROWS - 5;                    // ground row
+          var topRow = 5.5;
+          var Htot = gy - topRow;               // tree height in row-units
+          var trunkH = Htot * 0.13;
+          var coneH = Htot - trunkH;
+          var Rmax = (COLS * 0.30) / aspect;    // cone base radius in row-units
+          return { gy: gy, Htot: Htot, trunkH: trunkH, coneH: coneH, Rmax: Rmax, cx: COLS / 2 };
+        }
+
+        function put(c, r, ch, color, z) {
+          if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
+          var idx = r * COLS + c;
+          if (z >= zbuf[idx]) {
+            zbuf[idx] = z;
+            chars[idx] = ch;
+            colors[idx] = color;
+          }
+        }
+        function putTop(c, r, ch, color) { put(c, r, ch, color, 1e9); }
+
+        function project(x, y, z, g) {
+          // rotate around Y axis
+          var ca = Math.cos(angle), sa = Math.sin(angle);
+          var xr = x * ca - z * sa;
+          var zr = x * sa + z * ca;
+          var f = 90;
+          var s = f / (f + zr + g.Rmax + 14);
+          var col = g.cx + xr * s * aspect;
+          var row = g.gy - y * s;
+          return { col: col, row: row, z: -zr, s: s };
+        }
+
+        function render(dt) {
+          time += dt;
+          if (running) angle += dt * 0.85 * speedFactor;
+
+          var i, idx;
+          for (i = 0; i < chars.length; i++) { chars[i] = " "; zbuf[i] = -Infinity; }
+
+          var g = geom();
+
+          // ---- snow (background) ----
+          if (snowOn) {
+            for (i = 0; i < flakes.length; i++) {
+              var fl = flakes[i];
+              fl.y += fl.sp * dt;
+              if (fl.y > ROWS - 1) { fl.y = -1; fl.x = hash(time * 91 + i * 7) * COLS; }
+              var sx = fl.x + Math.sin(time * 1.4 + fl.ph) * 0.8;
+              var dim = fl.ch === "*" ? "#cfe8d8" : "#5f7f6c";
+              put(Math.round(sx), Math.round(fl.y), fl.ch, dim, -1e8);
+            }
+          }
+
+          // ---- foliage ----
+          var NL = 165;
+          for (var li = 0; li < NL; li++) {
+            var t = li / (NL - 1);
+            var y = g.trunkH + t * g.coneH;
+            var R = g.Rmax * (1 - t) + 0.35;
+            var n = Math.max(6, Math.ceil(2 * Math.PI * R * 1.25));
+            for (var j = 0; j < n; j++) {
+              var seed = li * 1000 + j;
+              var th = (j / n) * Math.PI * 2 + hash(li * 3.7) * 0.35;
+              var rr = R * (0.94 + hash(seed * 1.3) * 0.12);
+              var x = rr * Math.cos(th);
+              var z = rr * Math.sin(th);
+              var p = project(x, y, z, g);
+              var front = (p.z + R) / (2 * R);          // 1 = facing viewer
+              if (front < 0) front = 0; if (front > 1) front = 1;
+              var b = 0.16 + 0.84 * Math.pow(front, 1.25);
+              b *= 0.85 + 0.15 * t;                      // tip slightly brighter
+              var h1 = hash(seed * 2.9);
+              var c, colr;
+              if (h1 < 0.05) {
+                // sprinkled fairy light
+                var lc = LIGHT_COLORS[Math.floor(h1 * 400 + time * 0.7) % LIGHT_COLORS.length];
+                var tw = 0.55 + 0.45 * Math.sin(time * 3.2 + h1 * 40);
+                c = tw > 0.55 ? "•" : "·";
+                colr = lc;
+                put(Math.round(p.col), Math.round(p.row), c, colr, p.z + 0.4);
+              } else {
+                var ci = Math.min(RAMP.length - 1, Math.floor(b * RAMP.length));
+                c = RAMP.charAt(ci);
+                var L = Math.round(15 + b * 42);
+                colr = "hsl(133,58%," + L + "%)";
+                put(Math.round(p.col), Math.round(p.row), c, colr, p.z);
+              }
+            }
+          }
+
+          // ---- spiral garland + bulbs ----
+          var NG = 300;
+          for (i = 0; i < NG; i++) {
+            var gt = i / (NG - 1);
+            var gy2 = g.trunkH + gt * g.coneH;
+            var gR = g.Rmax * (1 - gt) + 0.75;
+            var gth = gt * Math.PI * 2 * 3.4 + 0.8;
+            var gp = project(gR * Math.cos(gth), gy2, gR * Math.sin(gth), g);
+            var gfront = (gp.z + gR) / (2 * gR);
+            if (gfront < 0.18) continue;                 // hide back of the spiral
+            if (i % 12 === 0) {
+              var bc = LIGHT_COLORS[(i / 12 + Math.floor(time * 1.6)) % LIGHT_COLORS.length];
+              put(Math.round(gp.col), Math.round(gp.row), "●", bc, gp.z + 0.8);
+            } else {
+              var gl2 = Math.round(48 + gfront * 30);
+              put(Math.round(gp.col), Math.round(gp.row), "~", "hsl(43,95%," + gl2 + "%)", gp.z + 0.6);
+            }
+          }
+
+          // ---- ornaments ----
+          for (i = 0; i < ornaments.length; i++) {
+            var o = ornaments[i];
+            var oy = g.trunkH + o.t * g.coneH;
+            var oR = g.Rmax * (1 - o.t) + 0.55;
+            var op = project(oR * Math.cos(o.th), oy, oR * Math.sin(o.th), g);
+            var ofront = (op.z + oR) / (2 * oR);
+            if (ofront < 0.35) continue;
+            var twk = 0.6 + 0.4 * Math.sin(time * 2.6 + o.ph);
+            var oc = LIGHT_COLORS[o.ci];
+            put(Math.round(op.col), Math.round(op.row), twk > 0.72 ? "●" : "o", oc, op.z + 0.9);
+          }
+
+          drawOverlay(g);
+          paint();
+        }
+
+        function drawOverlay(g) {
+          var cx = Math.round(g.cx);
+          var gy = g.gy;
+          var i, c, r;
+
+          // ---- star (pulsing) ----
+          var pulse = 0.7 + 0.3 * Math.sin(time * 2.4);
+          var starCol = "hsl(46,100%," + Math.round(52 + pulse * 22) + "%)";
+          // anchor the star to the projected cone tip so it sits ON the tree
+          var tip = project(0, g.Htot, 0, g);
+          var topRow = Math.round(tip.row) - 4;
+          cx = Math.round(tip.col);
+          var star = [
+            "  *  ",
+            " \\|/ ",
+            "--★--",
+            " /|\\ ",
+            "  *  "
+          ];
+          for (r = 0; r < star.length; r++) {
+            for (c = 0; c < star[r].length; c++) {
+              var sch = star[r].charAt(c);
+              if (sch !== " ") putTop(cx - 2 + c, topRow + r, sch, starCol);
+            }
+          }
+
+          // ---- trunk ----
+          var trunkRows = Math.max(2, Math.round(g.trunkH));
+          var tw2 = Math.max(2, Math.round(aspect * 1.5));
+          for (r = 0; r < trunkRows; r++) {
+            for (c = -tw2; c <= tw2; c++) {
+              putTop(cx + c, gy - r, "▓", r === 0 ? "#6e4520" : "#8a5a2b");
+            }
+          }
+          for (c = -tw2 - 1; c <= tw2 + 1; c++) putTop(cx + c, gy + 1, "▒", "#5d3a1c");
+
+          // ---- gifts ----
+          drawGift(cx - tw2 - 8, gy, "#e5484d", "#ffd34d");
+          drawGift(cx + tw2 + 4, gy, "#3e9b4f", "#ff8c1a");
+
+          // ---- snowy ground ----
+          for (i = 0; i < COLS; i++) {
+            if (hash(i * 5.1) > 0.55) put(i, gy + 2, "·", "#41604d", -1e7);
+            if (hash(i * 9.3 + 4) > 0.8) put(i, gy + 3, ".", "#33473b", -1e7);
+          }
+
+          // ---- paw prints trail (orange, CUTZOO) ----
+          var paws = [
+            { dc: -14, dr: 2 }, { dc: -11, dr: 3 }, { dc: -8, dr: 2 }
+          ];
+          for (i = 0; i < paws.length; i++) {
+            drawPaw(cx + paws[i].dc, gy + paws[i].dr);
+          }
+
+          // ---- little orange werewolf, bottom-left ----
+          var wolf = [
+            " /\\_/\\ ",
+            "( o.o )",
+            " > ^ < ",
+            " /|_|\\ "
+          ];
+          var wx = 2, wy = gy - 1;
+          for (r = 0; r < wolf.length; r++) {
+            for (c = 0; c < wolf[r].length; c++) {
+              var wch = wolf[r].charAt(c);
+              if (wch !== " ") putTop(wx + c, wy + r, wch, "#ff8c1a");
+            }
+          }
+        }
+
+        function drawPaw(c0, r0) {
+          // toes
+          putTop(c0, r0, "o", "#ff8c1a");
+          putTop(c0 + 2, r0, "o", "#ff8c1a");
+          // pad
+          putTop(c0 + 1, r0 + 1, "▄", "#e67a0d");
+        }
+
+        function drawGift(c0, groundRow, boxColor, ribbonColor) {
+          var art = [
+            "┌─┬─┐",
+            "├─┼─┤",
+            "└─┴─┘"
+          ];
+          for (var r = 0; r < art.length; r++) {
+            for (var c = 0; c < art[r].length; c++) {
+              var ch = art[r].charAt(c);
+              var isRibbon = (c === 2) || ch === "┬" || ch === "┼" || ch === "┴";
+              putTop(c0 + c, groundRow - 2 + r, ch, isRibbon ? ribbonColor : boxColor);
+            }
+          }
+        }
+
+        function paint() {
+          var w = canvas.width / DPR, h = canvas.height / DPR;
+          ctx.fillStyle = "#050d08";
+          ctx.fillRect(0, 0, w, h);
+          ctx.font = "700 " + fontPx + "px ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace";
+          ctx.textBaseline = "top";
+          var lastColor = null;
+          for (var r = 0; r < ROWS; r++) {
+            for (var c = 0; c < COLS; c++) {
+              var idx = r * COLS + c;
+              var ch = chars[idx];
+              if (ch === " ") continue;
+              var colr = colors[idx];
+              if (colr !== lastColor) { ctx.fillStyle = colr; lastColor = colr; }
+              ctx.fillText(ch, c * cellW, r * cellH);
+            }
+          }
+          // a few foreground snowflakes, soft
+          if (snowOn) {
+            ctx.fillStyle = "rgba(230,245,235,0.5)";
+            for (var i = 0; i < flakes.length; i += 7) {
+              var fl = flakes[i];
+              var fx = (fl.x + Math.sin(time * 1.4 + fl.ph) * 0.8 + COLS / 2) % COLS;
+              var fy = (fl.y * 1.7) % ROWS;
+              ctx.fillText("·", fx * cellW, fy * cellH);
+            }
+          }
+        }
+
+        function frame(ts) {
+          if (!lastTs) lastTs = ts;
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          render(dt);
+          requestAnimationFrame(frame);
+        }
+
+        function setRunning(v) {
+          running = v;
+          btnPause.textContent = running ? "Pauză" : "Continuă";
+        }
+        btnPause.addEventListener("click", function () { setRunning(!running); });
+        canvas.addEventListener("click", function () { setRunning(!running); });
+        btnSnow.addEventListener("click", function () {
+          snowOn = !snowOn;
+          btnSnow.textContent = snowOn ? "Zăpadă: pornită" : "Zăpadă: oprită";
+          btnSnow.setAttribute("aria-pressed", snowOn ? "true" : "false");
+        });
+        function updSpeed() {
+          speedFactor = speedInput.value / 55;
+          speedVal.textContent = speedFactor.toFixed(1).replace(".", ",") + "×";
+        }
+        speedInput.addEventListener("input", updSpeed);
+
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setRunning(false);
+        }
+        updSpeed();
+        resize();
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(resize, 120);
+        });
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
