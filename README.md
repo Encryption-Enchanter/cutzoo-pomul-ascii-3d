@@ -15,7 +15,9 @@ A 3D Christmas tree made of ASCII characters, rotating in a dark terminal in the
 
 ## How to open it
 
-Open `index.html` in your browser. That's it.
+▶️ **Play it live:** https://encryption-enchanter.github.io/cutzoo-pomul-ascii-3d/
+
+No install, no account — it runs right in your browser. Prefer offline? Download `index.html` from this repo and open it in any browser. That's it.
 
 ---
 
