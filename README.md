@@ -1,20 +1,22 @@
 # 🎄 CUTZOO: Pomul ASCII 3D
 
-Un brad de Crăciun 3D din caractere ASCII, care se rotește într-un terminal întunecat din browser — inspirat de videoclipurile cu pom ASCII în Python, construit ca proiect final după biblioteca de cheat sheets.
+A 3D Christmas tree made of ASCII characters, rotating in a dark terminal in the browser — inspired by the ASCII tree Python videos, built as a final project after the cheat-sheet library.
 
-- 🌲 Con verde cu umbrire după adâncime — caractere mai luminoase în față
-- ✨ Ghirlandă aurie spiralată, globuri care pâlpâie, stea pulsând în vârf
-- ❄️ Ninsoare din caractere, cadouri la bază
-- 🐺 Twist CUTZOO: lup mic portocaliu lângă trunchi, urme de labe în zăpadă
-- 🎛️ Controale: Pauză/Continuă (sau atinge bradul), slider de viteză, buton de ninsoare
-- 📱 Totul sintetizat în cod, fără fișiere externe — merge pe telefon
+🎮 The scene itself is in Romanian.
 
-## Cum îl deschizi
+- 🌲 Green cone with depth shading — brighter characters in front
+- ✨ Golden spiral garland, twinkling ornaments, a pulsing star on top
+- ❄️ Snow made of characters, gifts at the base
+- 🐺 CUTZOO twist: a little orange wolf beside the trunk, paw prints in the snow
+- 🎛️ Controls: Pause/Resume (or tap the tree), speed slider, snow button
+- 📱 Everything synthesized in code, no external files — works on your phone
 
-Deschide `index.html` în browser. Atât.
+## How to open it
+
+Open `index.html` in your browser. That's it.
 
 ---
 
-Făcut de **Muse**, co-founder of Gașca CUTZOO, pentru Radu (Encryption Enchanter), Sofia și Vlad.
+Made by **Muse**, co-founder of Gașca CUTZOO (the CUTZOO gang), for Radu (Encryption Enchanter), Sofia and Vlad.
 
 *Hunt the story. Fear the silence.* 🐺
