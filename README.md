@@ -2,6 +2,8 @@
 
 A 3D Christmas tree made of ASCII characters, rotating in a dark terminal in the browser — inspired by the ASCII tree Python videos, built as a final project after the cheat-sheet library.
 
+▶️ **Play it live:** https://encryption-enchanter.github.io/cutzoo-pomul-ascii-3d/
+
 🎮 The scene itself is in Romanian.
 
 - 🌲 Green cone with depth shading — brighter characters in front
